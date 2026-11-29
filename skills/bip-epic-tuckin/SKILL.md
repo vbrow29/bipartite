@@ -58,7 +58,7 @@ Only what survives both gates gets a destination:
 - **Housekeeping**: EPIC body headroom, known recurring conflicts, skill changes landed this session.
 
 **The prompt** is what you write to `_ignore/CONTINUE-epic-<N>.md` (keyed by EPIC number, as the guide requires) and print for the user. Keep its `Session: <this session's ListAgents name>` line: role resolution reads it.
-Its path, its under-a-page shape, and the rule that every action item carries its falsifier inline are `docs/guides/continuation-prompt.md`; the next session loads it with `/bip-continue`.
+Its path, its under-a-page shape, and the rule that every action item carries its falsifier inline are `~/.claude/skills/bip-continue/../../docs/guides/continuation-prompt.md`; the next session loads it with `/bip-continue`.
 On top of that, the EPIC prompt adds the `/bip-epic <N>` invocation, a one-line pointer to `_ignore/CONTINUATION-<N>.md` (the long file above), and **the two or three traps that would cost the most if rediscovered** — put those in the prompt itself, not only in the file, since they are what a fresh session gets wrong before it has read anything.
 
 **Record approvals as `approved at <SHA>`, never as a state.** "Approved by both" is true when written and becomes misleading the moment anyone pushes. Same class of defect: a fact that expires silently.

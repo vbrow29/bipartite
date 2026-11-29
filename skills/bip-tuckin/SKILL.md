@@ -7,14 +7,14 @@ allowed-tools: Skill, Bash, Read, Write, Edit
 # /bip-tuckin
 
 One entry point for persisting session state before `/clear`.
-It determines the session's role, runs the matching tuckin, and that skill writes the role-keyed continuation prompt (`docs/guides/continuation-prompt.md`) which `/bip-continue` reads in the next session.
+It determines the session's role, runs the matching tuckin, and that skill writes the role-keyed continuation prompt (`~/.claude/skills/bip-continue/../../docs/guides/continuation-prompt.md`) which `/bip-continue` reads in the next session.
 Whatever role it is, knowledge that must outlive the next session goes to its durable home first (the EPIC body, the paper, an issue or PR, a skill via `/bip-kaizen`); the continuation prompt only points at it and keeps the next steps front of mind.
 
 ## Choosing the tuckin
 
 If `$ARGUMENTS` names a role — `ms`, `spawn`, `epic`, `conductor`, `staff`, or `generic` — use it.
 
-Otherwise determine the role per `docs/guides/continuation-prompt.md` ("Determining the role"): this session's `ListAgents` name against the `Session:` line of `_ignore/CONTINUE-epic-<N>.md` and `$CLONE_ROOT/.conductor-session`, then the marker file (`.ms-config.json` → `ms` when its `session` field is this session's name or absent, `.epic-status.json` → `spawn`), then ask.
+Otherwise determine the role per `~/.claude/skills/bip-continue/../../docs/guides/continuation-prompt.md` ("Determining the role"): this session's `ListAgents` name against the `Session:` line of `_ignore/CONTINUE-epic-<N>.md` and `$CLONE_ROOT/.conductor-session`, then the marker file (`.ms-config.json` → `ms` when its `session` field is this session's name or absent, `.epic-status.json` → `spawn`), then ask.
 Never infer the role from what the session has been discussing.
 
 Map the role to its skill and invoke it with the Skill tool — do not reimplement it:

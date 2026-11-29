@@ -6,13 +6,14 @@ allowed-tools: Skill, Bash, Read
 
 # /bip-continue
 
-Pick up where the last session's `/bip-tuckin` left off, from the role-keyed prompt it wrote (`docs/guides/continuation-prompt.md`).
+Pick up where the last session's `/bip-tuckin` left off, from the role-keyed prompt it wrote (`~/.claude/skills/bip-continue/../../docs/guides/continuation-prompt.md`).
 
 ## Steps
 
 1. **Determine the role** (per the guide: `ListAgents` name against the `Session:` line of `_ignore/CONTINUE-epic-<N>.md` and `$CLONE_ROOT/.conductor-session`, then the marker file; two records naming this session is a stop-and-ask) and read `_ignore/CONTINUE-<role>.md` — for an epic, `_ignore/CONTINUE-epic-<N>.md`, keyed by EPIC number; for generic, `_ignore/CONTINUE-generic-<name>.md`, keyed by this session's name, else a bare `CONTINUE-generic.md` an older tuckin left.
    If several `CONTINUE-*.md` exist and the role or EPIC is unknown, list them and ask.
-   If none exists, say so and stop; if a marker file makes the type obvious, offer the matching cold-start instead (`/bip-ms`, `/bip-spawn-resume`, `/bip-conductor`, `/bip-epic`, or `/bip-staff`).
+   If none exists here, look in the sibling directories before giving up: `ls "$(dirname "$PWD")"/*/_ignore/CONTINUE-*-<name>.md` (a talks session tucks in from one clone and may resume from another); a hit names where to `cd`.
+   If none exists anywhere, say so and stop; if a marker file makes the type obvious, offer the matching cold-start instead (`/bip-ms`, `/bip-spawn-resume`, `/bip-conductor`, `/bip-epic`, or `/bip-staff`).
 2. **Report staleness**: the file's written-at stamp against `git log -1` and the newest PR/issue activity. If the world moved since it was written, the checks below matter more.
    Then find the previous transcript: the second-newest of `ls -t $(grep -lF '"customTitle":"<name>"' ~/.claude/projects/<cwd with / as ->/*.jsonl)`, where `<name>` is this session's `ListAgents` name (sessions share a directory, so the newest other file may be another session's).
    If its last entry is well after the file's modification time (`ls -l --time-style=full-iso`), the last session kept running after it last wrote the file: it was cleared before its tuckin, or its turns ended in API errors or refusals.
