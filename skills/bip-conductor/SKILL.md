@@ -57,6 +57,7 @@ Escalate only when a resolution risks data loss, a clobbered remote checkout, tw
 For a question that clears that bar and is the user's, the session that owns its subject escalates it to `staff` (`/bip-staff`): the question, a link to its state, and who will act on the answer.
 A topic PR's landing exception or worth question is its epic's, though the conductor lands it; a host question is infra's; fleet mechanics are the conductor's.
 If no live session owns the topic's EPIC, the conductor escalates to staff directly, naming the EPIC and who will act.
+Before escalating a question about a topic, read its EPIC body for a `FINAL` on it (grep the topic): topic rulings go only to the EPIC's owner, so no other session was told. If one is there, answer with the quote and escalate nothing.
 Escalate each item when it arises; batching is staff's job.
 A user ruling of general reach given in this session also goes to `staff`, quoted with its link.
 
