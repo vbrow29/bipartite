@@ -991,7 +991,7 @@ func TestCheckStallsFlagsUnloopedAwaitingOnce(t *testing.T) {
 		slot("looped", "awaiting-results", true),
 		slot("coding", "coding", false),
 	}
-	old := time.Now().Add(-time.Hour)
+	old := time.Now().Add(-50 * time.Minute) // past stallQuiet, inside stallShellMax
 	for _, s := range slots {
 		if err := os.Chtimes(s.statusPath, old, old); err != nil {
 			t.Fatal(err)
@@ -1015,6 +1015,26 @@ func TestCheckStallsFlagsUnloopedAwaitingOnce(t *testing.T) {
 	if n := len(readLogEvents(t, logPath)); n != 0 {
 		t.Fatalf("a waiting slot was flagged: %d events", n)
 	}
+	// A shell alone hides a quiet slot only up to stallShellMax; a turn never stalls.
+	midDirs := map[string]bool{}
+	cfg.midTurn = func(dir string) bool { return midDirs[dir] }
+	late := time.Now().Add(stallShellMax + time.Minute)
+	midDirs[filepath.Join(root, "stuck")] = true
+	checkStalls(cfg, flagged, late, logFile)
+	if n := len(readLogEvents(t, logPath)); n != 0 {
+		t.Fatalf("a mid-turn slot was flagged: %d events", n)
+	}
+	midDirs = map[string]bool{}
+	checkStalls(cfg, flagged, late, logFile)
+	evs0 := readLogEvents(t, logPath)
+	if len(evs0) != 1 || !strings.Contains(evs0[0].Stalled, "background shell still running") {
+		t.Fatalf("want a hung-shell stall, got %+v", evs0)
+	}
+	delete(flagged, "stuck")
+	if err := os.Truncate(logPath, 0); err != nil {
+		t.Fatal(err)
+	}
+	logFile.Seek(0, 0)
 	waitingDirs = map[string]bool{}
 
 	checkStalls(cfg, flagged, time.Now(), logFile)

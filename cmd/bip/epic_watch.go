@@ -36,6 +36,9 @@ const (
 	// stallQuiet is the conductor skill's "possibly stalled" threshold.
 	ralphLoopName = ".claude/ralph-loop.local.md"
 	stallQuiet    = 45 * time.Minute
+	// stallShellMax bounds how long a background shell or monitor, with no
+	// turn running, hides a quiet slot: a hung script looks the same as a job.
+	stallShellMax = 60 * time.Minute
 	stallEvery    = time.Minute
 )
 
@@ -76,8 +79,9 @@ whatever --phases says.
 
 Once a minute it also emits a STALLED event, once per quiet stretch, for a
 slot in awaiting-results with no .claude/ralph-loop.local.md, a tmux pane
-neither mid-turn nor showing a shell or monitor still running, and a status
-file and worklog that have both gone 45 minutes without a write: nothing
+neither mid-turn nor showing a shell or monitor still running (a shell or
+monitor alone hides the slot for at most 60 minutes), and a status file and
+worklog that have both gone 45 minutes without a write: nothing
 will wake that slot when its jobs end, and it never changes phase.
 
 Reads .epic-config.json from the current working directory to discover
@@ -163,6 +167,9 @@ type watchConfig struct {
 	// waiting reports whether a session in clone dir is mid-turn or has a
 	// background shell or monitor that will wake it; nil means paneWaiting.
 	waiting func(dir string) bool
+	// midTurn reports whether a session in clone dir is mid-turn; nil means
+	// paneMidTurn. A mid-turn slot is never stalled.
+	midTurn func(dir string) bool
 }
 
 func runEpicWatch(cmd *cobra.Command, args []string) error {
@@ -666,8 +673,16 @@ func checkStalls(cfg watchConfig, flagged map[string]time.Time, now time.Time, l
 		if waiting == nil {
 			waiting = paneWaiting
 		}
+		stalled := fmt.Sprintf("no ralph loop, status and worklog quiet %dm", int(quiet.Minutes()))
 		if waiting(dir) {
-			continue
+			mid := cfg.midTurn
+			if mid == nil {
+				mid = paneMidTurn
+			}
+			if quiet < stallShellMax || mid(dir) {
+				continue
+			}
+			stalled = fmt.Sprintf("background shell still running %dm after turn end", int(quiet.Minutes()))
 		}
 		flagged[s.name] = last
 		phase := status.Phase
@@ -678,7 +693,7 @@ func checkStalls(cfg watchConfig, flagged map[string]time.Time, now time.Time, l
 			OldPhase: &phase,
 			NewPhase: phase,
 			Summary:  status.Summary,
-			Stalled:  fmt.Sprintf("no ralph loop, status and worklog quiet %dm", int(quiet.Minutes())),
+			Stalled:  stalled,
 		}, logFile, cfg.stdout, cfg.stderr)
 	}
 }
@@ -699,7 +714,8 @@ var footerJobs = regexp.MustCompile(`· \d+ (?:shell|monitor)s?(?: ·|\s*$)`)
 // paneWaiting reports whether any tmux pane under dir is mid-turn, or its
 // footer or newest turn-end line says a shell or monitor is still running. Those
 // re-invoke the session when they exit, so the slot is waiting, not stalled; a
-// forgotten long-lived shell (a tail -F, a server) therefore hides a stall. Any failure
+// forgotten long-lived shell (a tail -F, a server) therefore hides a stall, which
+// checkStalls bounds with stallShellMax. Any failure
 // reads as not waiting, so the stall is reported rather than hidden.
 func paneWaiting(dir string) bool {
 	out, err := exec.Command("tmux", "list-panes", "-a", "-F", "#{pane_id}\t#{pane_current_path}").Output()
@@ -717,6 +733,30 @@ func paneWaiting(dir string) bool {
 		}
 		if screenWaiting(string(screen)) {
 			return true
+		}
+	}
+	return false
+}
+
+// paneMidTurn reports whether any tmux pane under dir shows a turn in progress.
+func paneMidTurn(dir string) bool {
+	out, err := exec.Command("tmux", "list-panes", "-a", "-F", "#{pane_id}\t#{pane_current_path}").Output()
+	if err != nil {
+		return false
+	}
+	for _, row := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		id, path, ok := strings.Cut(row, "\t")
+		if !ok || (path != dir && !strings.HasPrefix(path, dir+"/")) {
+			continue
+		}
+		screen, err := exec.Command("tmux", "capture-pane", "-p", "-t", id).Output()
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(screen), "\n") {
+			if turnActive.MatchString(line) {
+				return true
+			}
 		}
 	}
 	return false

@@ -304,7 +304,7 @@ case "$(fleet_watchers | wc -l)" in
 esac
 ```
 
-It emits `needs-human`, `completed`, `awaiting-results` and `quality-gate` by default, any illegal phase always, and `STALLED` for an `awaiting-results` slot with no ralph loop, no turn, shell or monitor running, and status and worklog quiet 45 min.
+It emits `needs-human`, `completed`, `awaiting-results` and `quality-gate` by default, any illegal phase always, and `STALLED` for an `awaiting-results` slot with no ralph loop, no turn, and status and worklog quiet 45 min; a shell or monitor alone hides it for at most 60 min, then STALLED reads "background shell still running Nm after turn end" and the conductor decides whether it is a real job.
 It is silent when a slot never transitions (the staleness checks catch that), for phases held at its start (a restart re-baselines, so re-run `/bip-conductor`; clones added later are never seen), and when a slot lands (`/bip-pr-land` deletes the status file).
 `bip fleet watch` exits at start with "no slots resolved" when no `issue-*` directory exists yet, and exits when the last slot lands; the launcher above sends its output to `/dev/null`, so it looks started. After each spawn, run `fleet_watchers` and restart the watcher if it prints nothing.
 So also watch merged PRs, the inbox, and the notifications log. Run each as a Bash `run_in_background` loop that exits on its first event, with no timeout; act on what it printed, then restart it:
