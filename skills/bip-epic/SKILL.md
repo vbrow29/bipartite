@@ -143,6 +143,8 @@ Never ask the user what a `gh` query answers, and never ask a sequencing or stag
 
 Before writing any gate, dependency, or scope claim into a brief or EPIC body, read it in the issue's own Dependencies, Scope, Out-of-scope, and Success criteria sections (whole issue if under ~200 lines); a scanner's summary of a gate is not the gate. File an out-of-scope precondition as its own issue rather than amending scope.
 
+When you file a gate, write one line for it in the EPIC body, `<repo>#N: waits on <PR or issue>; owner <session>`. The conductor reads these lines at each landing to tell you what unblocked; without the line you are not told.
+
 Run this before proposing any issue as ready; once a branch exists the collision cost is sunk.
 1. Read every open, unassigned or about-to-be-spawned issue body against every other such body: can both land as written, in either order? Or does one delete, rename, or restructure something the other depends on (deletes a function the sibling patches; a test asserts a value the sibling changes)? That conflict has no fix by ordering; one issue must change shape.
 2. Record findings in the EPIC dashboard, and in the brief of any issue about to be handed off (Step 6).
