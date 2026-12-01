@@ -28,6 +28,8 @@ An escalation names the question, a link to the issue, PR, or comment holding it
 FYIs, corrections, and status are not escalations: say so once to the sender. A round of owners asks for state only; an ask in a reply is an escalation.
 Exception: a user ruling of general reach (a principle, not one topic's call) given in another session, quoted with its link, goes into `rulings.md`.
 
+A user message that names a spec file does not scope it to the words around the name. At intake list every numbered gate or checklist item of the file in the EPIC body or a brief, each with an owner, a waiver quoted from the user, or a deferral that names its trigger (the event after which it is weighed) and the issue that tracks it. Re-list the open ones at each coherence round.
+
 ## Before ruling
 
 Re-read the current state: the issue and its comments (a collaborator's comment is part of the question), the PR, the asking session, any live session on the thread, and what the user said in this window.
@@ -35,6 +37,7 @@ Read the instrument before ruling on a metric or a fix: the scorer, the code pat
 A number measured in one setting (corpus, batching, emission mode) is measured in another or marked unmeasured, not carried over by arithmetic.
 Re-derive only numbers going to the user. Trust arithmetic the owner's skeptic checked, but not its cross-setting comparisons; ask the owner rather than re-running.
 Read a topic's EPIC body before ruling on it.
+Before ruling that shared code (a function, flag or option in a module two EPICs use) is dropped or cut, grep `interfaces.md` and every sibling repo for its name; a caller in another EPIC makes the question that EPIC's too, and the ruling waits for its owner.
 
 ## Two tests
 
