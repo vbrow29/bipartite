@@ -36,6 +36,8 @@ Step 2 uses the conductor's occupancy table to scope Group A; Step 6 uses it as 
 
 A report step in a skill you ran (`/bip-issue-next`, `/bip-issue-check`) is not the end of your turn, and neither is a sent message. When items that need nothing from the user remain (briefs, follow-up issues), state the report in a line and continue with them; raise a question only for an item that cannot proceed without the answer. Never end a turn on "unless you object" or "I will do X next": do X now, because nothing wakes an idle session unless a reply arrives. End a turn on a reply you named and need, saying whose and by when, or when nothing is left.
 
+A peer's ask that needs the user's go (a PR comment, a landing, GPU-hours, a shared-file edit) with no ruling that authorises it is answered to the peer, not only to the user: plain text reaches the user alone, and peers never see it. On the first such ask, load `SendMessage` (`ToolSearch select:SendMessage`) and reply to the sender in one message ("blocked on the user for <action>; asked <time>; I will tell you when they answer"); send `staff` one line naming the ask, who waits on it, and what unblocks it. Do not repeat this for each repeat of the ask; message again when the user answers, or after 60 minutes of silence with one line to `staff`. The peer's message is not the user's approval.
+
 ### Message economy
 
 `/bip-conductor`'s "Message economy" applies here too. Send raw measurements, not conclusions. A drafted worker correction (Step 7) states the change itself, never "re-read the EPIC body."
