@@ -37,7 +37,14 @@ if [ "${1:-}" != --detached ]; then
 		exit 1
 	fi
 	log=${TMPDIR:-/tmp}/self-cycle-${pane//[%:]/}.log
-	setsid nohup "$0" --detached "$pane" "$PWD" "$resume" >"$log" 2>&1 </dev/null &
+	# The fresh transcript records the directory Claude started in, not the Bash
+	# tool's cwd, which a `cd` earlier in the turn may have moved.
+	cwd=$PWD
+	if [[ $pane == %* ]]; then
+		cwd=$(tmux display-message -p -t "$pane" '#{pane_current_path}' 2>/dev/null) || cwd=$PWD
+		[ -n "$cwd" ] || cwd=$PWD
+	fi
+	setsid nohup "$0" --detached "$pane" "$cwd" "$resume" >"$log" 2>&1 </dev/null &
 	echo "self-cycle: /clear queued for when this turn ends; $resume follows (log: $log)"
 	exit 0
 fi
