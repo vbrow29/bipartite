@@ -250,7 +250,9 @@ Editing an issue a live worker holds is a Step 7 correction: the worker read the
 
 ### Step 8: Approving a merge, holding, or discharging a gate — post it to the PR
 
-When you approve a worker's merge, place a hold, or discharge a gate you set, post a `🤖`-prefixed PR comment as well as messaging the worker. Not `gh pr review --approve`: you review claims, not code.
+Do not post a claims check, review, approval or hold on a PR yourself: comments go up under the user's GitHub account. Write the note to a file, send staff its path and the exact head SHA, and post only when staff relays the user's typed go (`FINAL`, quoting the phrase, verifiable with `user-said.sh`). A new commit voids the check.
+
+Once you hold that go, when you approve a worker's merge, place a hold, or discharge a gate you set, post a `🤖`-prefixed PR comment as well as messaging the worker. Not `gh pr review --approve`: you review claims, not code.
 1. Post at decision time; a comment after the merge cannot show the approval came first. Label a retroactive one as a record.
 2. State what was approved or held and why: the commit, what changed, what you checked. For a hold: `🤖 Hold (claims) at <sha>: <condition>`, plus what you have already ruled on.
 3. State that it is not a code review.
