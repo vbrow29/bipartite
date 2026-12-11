@@ -98,8 +98,8 @@ clone_root_has_clones() {
 #   0 - .epic-status.json preserved (stdout has the path); the README
 #       notes if .epic-worklog.md wasn't found to preserve alongside it
 #   1 - no .epic-status.json in <source_dir>; nothing to do, not an error
-#   2 - .epic-status.json present but could not be copied; caller must
-#       NOT proceed to delete the originals
+#   2 - .epic-status.json, or an existing .epic-worklog.md, could not be
+#       copied; caller must NOT proceed to delete the originals
 #
 # Does not resolve clone_root itself and does not post any "committed
 # pointer" comment -- callers differ on where clone_root comes from
@@ -114,6 +114,11 @@ preserve_epic_state() {
     fi
     local issue_n clone_name today dest status_ok=0 worklog_ok=0
     issue_n=$(jq -r '.issue // "unknown"' "$source_dir/.epic-status.json" 2>/dev/null)
+    # The field may hold "owner/repo#N"; keep the digits after the last '#',
+    # and never let a '/' into the path (it would nest directories and make
+    # the file copies fail).
+    issue_n=${issue_n##*#}
+    issue_n=${issue_n//\//-}
     clone_name=$(basename "$source_dir")
     today=$(date -I)
     dest="$clone_root/.preserved/$issue_n-$today"
@@ -146,6 +151,10 @@ preserve_epic_state() {
 
     if [ "$status_ok" -eq 0 ]; then
         rmdir "$dest" 2>/dev/null
+        return 2
+    fi
+    # A worklog that exists but did not copy is as unrecoverable as a lost status file.
+    if [ -f "$source_dir/.epic-worklog.md" ] && [ "$worklog_ok" -eq 0 ]; then
         return 2
     fi
     {

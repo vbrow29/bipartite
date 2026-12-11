@@ -280,7 +280,7 @@ It preserves the worklog to `.preserved/`, kills the worker's pane (never the wi
 - `CEREMONY UNKNOWN` → leave the slot.
 
 A loop is live when `.claude/ralph-loop.local.md` exists and its `session_id` is a running session.
-Worktree mode has no helper (`reclaim_slot` prints `HOLD ... not a clone-mode slot` and changes nothing). By hand: check the PR merged, the tree is clean and the composer is empty, then `preserve_epic_state <slot> $CLONE_ROOT "<reason>"`, kill the worker's pane (`tmux list-panes -a -F '#{pane_id} #{pane_current_path}' | grep -F <slot>`, then `tmux kill-pane -t <id>`), then `git worktree remove --force <slot> && git branch -d <branch>` (`-D` after a squash merge).
+Worktree mode has no helper (`reclaim_slot` prints `HOLD ... not a clone-mode slot` and changes nothing). By hand: check the PR merged, the tree is clean and the composer is empty, then `preserve_epic_state <slot> $CLONE_ROOT "<reason>"` (stop unless it exits 0 and prints the destination; any other result means the worklog is not saved), kill the worker's pane (`tmux list-panes -a -F '#{pane_id} #{pane_current_path}' | grep -F <slot>`, then `tmux kill-pane -t <id>`), then `git worktree remove --force <slot> && git branch -d <branch>` (`-D` after a squash merge).
 A lost worklog: check `<clone_root>/<clone>/.preserved/`, then `status-spec.md` for rebuilding it from the transcript.
 
 Then spawn through `/bip-conductor-spawn` (never improvised tmux/claude commands) and report after; the proposal is not a gate.
