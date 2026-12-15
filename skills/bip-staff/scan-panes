@@ -35,6 +35,16 @@ tmux list-panes -a -F '#{session_name}:#{window_index}.#{pane_index} #{window_na
       fi
     else
       rm -f "$state/dlg-$key"
+      # SILENT: tail unchanged for 45 min with text sitting in the input box (an unsent command or a
+      # stalled session). Reprints at most once an hour.
+      typed=$(printf '%s' "$tail" | grep -E '^[│ ]*❯ +[^ ]' | tail -1 | cut -c1-80)
+      f="$state/idle-$key"; prev=$(cat "$f" 2>/dev/null); psig=${prev%% *}; rest=${prev#* }; since=${rest%% *}; shown=${rest##* }
+      if [ -z "$typed" ]; then rm -f "$f"
+      elif [ "$psig" != "$sig" ]; then printf '%s %s 0' "$sig" "$now" > "$f"
+      elif [ $((now - since)) -ge 2700 ] && [ $((now - shown)) -ge 3600 ]; then
+        printf '%s %s %s' "$sig" "$since" "$now" > "$f"
+        printf 'SILENT %s (%s): tail unchanged %dm, input box holds: %s\n' "$pane" "$wname" $(((now - since) / 60)) "$typed"
+      fi
     fi
   fi
 done

@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""blocked-check [--view | --json]: read blocked.md and report blocked work.
+
+blocked.md: one line per item, `id | class | what | since | unblocked by | next check | lost`,
+'#' lines and blanks ignored. Path: $BLOCKED_MD, else ./blocked.md (run it from the staff directory).
+
+  default   Monitor mode: prints a line only for news, nothing when quiet. News is a new `user`
+            item, a next-check time that passed with no edit to the line, or an age past the class
+            threshold; each item prints at most once an hour. State: $BIP_SCAN_STATE (default
+            ./_ignore/scan-state)/blocked-state.json.
+  --view    items grouped by class, oldest first.
+  --json    the items with age and status, for a dashboard.
+
+Status is age over the class threshold: under 0.5 FRESH, under 1 DUE_SOON, under 2 OVERDUE, else LONG_OVERDUE.
+"""
+import hashlib, json, os, sys, time
+from datetime import datetime, timezone
+from pathlib import Path
+
+THRESHOLD_H = {"user": 2.0, "silent": 0.5}
+DEFAULT_H = 24.0
+REPRINT_S = 3600
+FIELDS = ["id", "class", "what", "since", "unblocked_by", "next_check", "lost"]
+CLASSES = ["user", "peer", "resource", "cost-cap", "metric-gate", "silent"]
+
+
+def parse_time(s):
+    for fmt in ("%Y-%m-%dT%H:%MZ", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s.strip(), fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return None
+
+
+def load(path, now):
+    items = []
+    for raw in Path(path).read_text().splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        parts = [p.strip() for p in raw.split(" | ")]
+        if len(parts) < len(FIELDS):
+            continue
+        if len(parts) > len(FIELDS):  # a '|' inside the free text of "what"
+            parts = parts[:2] + [" | ".join(parts[2 : len(parts) - 4])] + parts[-4:]
+        it = dict(zip(FIELDS, parts))
+        # Times may carry trailing prose ("2026-12-17T11:00-12:00Z"): read the leading timestamp.
+        since = parse_time(it["since"].split(" ")[0].split("-12:")[0].rstrip("Z") + "Z") if it["since"] else None
+        nxt = parse_time(it["next_check"].split(" ")[0].split("-12:")[0].rstrip("Z") + "Z") if it["next_check"] else None
+        thr = THRESHOLD_H.get(it["class"], DEFAULT_H)
+        age_h = (now - since).total_seconds() / 3600 if since else None
+        ratio = age_h / thr if age_h is not None else None
+        status = "UNKNOWN" if ratio is None else "FRESH" if ratio < 0.5 else "DUE_SOON" if ratio < 1 else "OVERDUE" if ratio < 2 else "LONG_OVERDUE"
+        it.update(age_h=None if age_h is None else round(age_h, 2), threshold_h=thr, status=status,
+                  check_missed=bool(nxt and nxt < now), hash=hashlib.sha1(raw.encode()).hexdigest()[:10])
+        items.append(it)
+    return items
+
+
+def human(h):
+    return "?" if h is None else f"{int(h*60)}m" if h < 1 else f"{h:.1f}h" if h < 48 else f"{h/24:.1f}d"
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    path = os.environ.get("BLOCKED_MD", "blocked.md")
+    if not Path(path).is_file():
+        print(f"blocked-check: no {path}", file=sys.stderr)
+        return 0 if mode == "" else 1
+    now = datetime.now(timezone.utc)
+    items = load(path, now)
+    if mode == "--json":
+        print(json.dumps({"generated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items}))
+        return 0
+    if mode == "--view":
+        for cls in CLASSES + sorted({i["class"] for i in items} - set(CLASSES)):
+            rows = sorted((i for i in items if i["class"] == cls), key=lambda i: -(i["age_h"] or 0))
+            if not rows:
+                continue
+            print(f"== {cls} (threshold {human(THRESHOLD_H.get(cls, DEFAULT_H))})")
+            for i in rows:
+                tag = i["status"] + (" CHECK_MISSED" if i["check_missed"] else "")
+                print(f"  [{tag}] {i['id']}: {i['what'][:110]}\n      since {i['since']} ({human(i['age_h'])}); unblocked by {i['unblocked_by'][:70]}; next check {i['next_check']}; lost {i['lost'][:60]}")
+        return 0
+    state_dir = Path(os.environ.get("BIP_SCAN_STATE", "_ignore/scan-state"))
+    state_dir.mkdir(parents=True, exist_ok=True)
+    sf = state_dir / "blocked-state.json"
+    try:
+        state = json.loads(sf.read_text())
+    except Exception:
+        state = {}
+    t = time.time()
+    new_state = {}
+    for i in items:
+        prev = state.get(i["id"])
+        if prev and prev.get("hash") != i["hash"]:
+            prev = None  # an edit resets the item's notices
+        why = []
+        if i["class"] == "user" and not prev:
+            why.append("new, waiting on the user")
+        if i["check_missed"]:
+            why.append(f"next check {i['next_check']} passed with no edit")
+        if i["status"] in ("OVERDUE", "LONG_OVERDUE"):
+            why.append(f"age {human(i['age_h'])} past the {human(i['threshold_h'])} {i['class']} threshold")
+        last = (prev or {}).get("printed", 0)
+        printed = last
+        if why and (not prev or t - last >= REPRINT_S):
+            print(f"BLOCKED {i['id']} ({i['class']}): {'; '.join(why)}. {i['what'][:120]} Unblocked by: {i['unblocked_by'][:80]}")
+            printed = t
+        new_state[i["id"]] = {"hash": i["hash"], "printed": printed}
+    sf.write_text(json.dumps(new_state))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
