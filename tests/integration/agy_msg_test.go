@@ -174,14 +174,15 @@ func TestAgyInboxHookSetsAsideBadFile(t *testing.T) {
 	}
 }
 
-// writeSession writes a fake ~/.claude/sessions entry under inbox/sessions.
-func writeSession(t *testing.T, inbox, pid, sid, name string) {
+// writeSession writes a fake ~/.claude/sessions entry under inbox/sessions;
+// each extra is a raw `,"key":value` fragment appended to it.
+func writeSession(t *testing.T, inbox, pid, sid, name string, extra ...string) {
 	t.Helper()
 	dir := filepath.Join(inbox, "sessions")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	entry := `{"pid":` + pid + `,"sessionId":"` + sid + `","name":"` + name + `"}`
+	entry := `{"pid":` + pid + `,"sessionId":"` + sid + `","name":"` + name + `"` + strings.Join(extra, "") + `}`
 	if err := os.WriteFile(filepath.Join(dir, pid+".json"), []byte(entry), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -238,6 +239,28 @@ func TestAgyMsgRefusesSharedName(t *testing.T) {
 	}
 	if code := agyMsgExitCode(t, inbox, "pear", "@", "hi"); code != 2 {
 		t.Fatalf("empty recipient: exit code %d, want 2", code)
+	}
+}
+
+// TestAgyMsgCountsParkedJobOnce checks that an interactive session and the bg
+// job it parked, under one name, are one recipient that keeps the interactive
+// session's pane. An empty TMUX and a fresh TMUX_TMPDIR keep tmux off the real
+// server.
+func TestAgyMsgCountsParkedJobOnce(t *testing.T) {
+	inbox := t.TempDir()
+	sleep := exec.Command("sleep", "30")
+	if err := sleep.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer sleep.Process.Kill()
+	writeSession(t, inbox, strconv.Itoa(os.Getpid()), "s-1", "fig", `,"kind":"interactive","parkedJobId":"j1","tmux":"x:@1.%77"`)
+	writeSession(t, inbox, strconv.Itoa(sleep.Process.Pid), "j1-full", "fig", `,"kind":"bg","jobId":"j1","tmux":"x:@2.%88"`)
+	out := runAgyLibEnv(t, "agy-msg", inbox, "pear", "", []string{"TMUX=", "TMUX_TMPDIR=" + t.TempDir()}, "fig", "hi")
+	if !strings.Contains(out, "queued for fig (%77)") {
+		t.Fatalf("got %q, want a send to the interactive session's pane %%77", out)
+	}
+	if left, _ := filepath.Glob(filepath.Join(inbox, "fig", "*.msg")); len(left) != 1 {
+		t.Fatalf("queued %d messages, want 1", len(left))
 	}
 }
 
