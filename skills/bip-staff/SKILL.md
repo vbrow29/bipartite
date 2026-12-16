@@ -39,6 +39,7 @@ Re-derive only numbers going to the user. Trust arithmetic the owner's skeptic c
 Read a topic's EPIC body before ruling on it.
 Before ruling that shared code (a function, flag or option in a module two EPICs use) is dropped or cut, grep `interfaces.md` and every sibling repo for its name; a caller in another EPIC makes the question that EPIC's too, and the ruling waits for its owner.
 A peer's "not found" or "missing" is not a finding: before recommending a cut or a drop on it, run one search for the thing by its own words (repos and /data) and ask its owner.
+Before ordering independent released jobs on GPUs or cores, read `nvidia-smi` and `jobs.md`: run them in parallel on separate idle cards and on spare cores (at least 30% idle). Serial order is staff's call only when fewer cards are idle than jobs are ready, and a card queue set earlier lapses once cards are idle. `rulings.md` "Use idle GPUs" states the user's rule.
 
 ## Two tests
 
