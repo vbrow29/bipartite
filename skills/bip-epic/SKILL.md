@@ -38,6 +38,10 @@ A report step in a skill you ran (`/bip-issue-next`, `/bip-issue-check`) is not 
 
 A peer's ask that needs the user's go (a PR comment, a landing, GPU-hours, a shared-file edit) with no ruling that authorises it is answered to the peer, not only to the user: plain text reaches the user alone, and peers never see it. On the first such ask, load `SendMessage` (`ToolSearch select:SendMessage`) and reply to the sender in one message ("blocked on the user for <action>; asked <time>; I will tell you when they answer"); send `staff` one line naming the ask, who waits on it, and what unblocks it. Do not repeat this for each repeat of the ask; message again when the user answers, or after 60 minutes of silence with one line to `staff`. The peer's message is not the user's approval.
 
+### A review that asks for an edit names who makes it
+
+A review that asks for an issue edit names the session that will make it (one `ListAgents` shows), or in the same turn asks the conductor to spawn one. An issue whose author session is no longer listed has no owner.
+
 ### Message economy
 
 `/bip-conductor`'s "Message economy" applies here too. Send raw measurements, not conclusions. A drafted worker correction (Step 7) states the change itself, never "re-read the EPIC body."

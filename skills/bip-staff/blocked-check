@@ -6,14 +6,14 @@ blocked.md: one line per item, `id | class | what | since | unblocked by | next 
 
   default   Monitor mode: prints a line only for news, nothing when quiet. News is a new `user`
             item, a next-check time that passed with no edit to the line, or an age past the class
-            threshold; each item prints at most once an hour. State: $BIP_SCAN_STATE (default
+            threshold, or a peer/silent item whose `unblocked by` names no live session; each item prints at most once an hour. State: $BIP_SCAN_STATE (default
             ./_ignore/scan-state)/blocked-state.json.
   --view    items grouped by class, oldest first.
   --json    the items with age and status, for a dashboard.
 
 Status is age over the class threshold: under 0.5 FRESH, under 1 DUE_SOON, under 2 OVERDUE, else LONG_OVERDUE.
 """
-import hashlib, json, os, sys, time
+import hashlib, json, os, re, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -57,6 +57,26 @@ def load(path, now):
     return items
 
 
+def live_session_names():
+    """Names of live Claude sessions (what ListAgents shows), from ~/.claude/sessions/*.json."""
+    names = set()
+    for f in Path(os.path.expanduser("~/.claude/sessions")).glob("*.json"):
+        try:
+            d = json.loads(f.read_text())
+        except Exception:
+            continue
+        if d.get("name") and d.get("pid") and os.path.exists(f"/proc/{d['pid']}"):
+            names.add(d["name"])
+    return names
+
+
+def blocker_missing(item, names):
+    """A peer or silent item whose `unblocked by` names no live session (and is not marked `no owner`)."""
+    if item["class"] not in ("peer", "silent") or item["unblocked_by"].lower().startswith("no owner"):
+        return False
+    return not (set(re.findall(r"[A-Za-z0-9][A-Za-z0-9_-]*", item["unblocked_by"])) & names)
+
+
 def human(h):
     return "?" if h is None else f"{int(h*60)}m" if h < 1 else f"{h:.1f}h" if h < 48 else f"{h/24:.1f}d"
 
@@ -91,6 +111,7 @@ def main():
         state = {}
     t = time.time()
     new_state = {}
+    names = live_session_names()
     for i in items:
         prev = state.get(i["id"])
         if prev and prev.get("hash") != i["hash"]:
@@ -102,6 +123,8 @@ def main():
             why.append(f"next check {i['next_check']} passed with no edit")
         if i["status"] in ("OVERDUE", "LONG_OVERDUE"):
             why.append(f"age {human(i['age_h'])} past the {human(i['threshold_h'])} {i['class']} threshold")
+        if names and blocker_missing(i, names):
+            why.append("named blocker not listed: no live session matches the `unblocked by` field")
         last = (prev or {}).get("printed", 0)
         printed = last
         if why and (not prev or t - last >= REPRINT_S):
