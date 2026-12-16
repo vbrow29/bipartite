@@ -38,6 +38,7 @@ A number measured in one setting (corpus, batching, emission mode) is measured i
 Re-derive only numbers going to the user. Trust arithmetic the owner's skeptic checked, but not its cross-setting comparisons; ask the owner rather than re-running.
 Read a topic's EPIC body before ruling on it.
 Before ruling that shared code (a function, flag or option in a module two EPICs use) is dropped or cut, grep `interfaces.md` and every sibling repo for its name; a caller in another EPIC makes the question that EPIC's too, and the ruling waits for its owner.
+A peer's "not found" or "missing" is not a finding: before recommending a cut or a drop on it, run one search for the thing by its own words (repos and /data) and ask its owner.
 
 ## Two tests
 

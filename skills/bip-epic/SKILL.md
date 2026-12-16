@@ -42,6 +42,10 @@ A peer's ask that needs the user's go (a PR comment, a landing, GPU-hours, a sha
 
 A review that asks for an issue edit names the session that will make it (one `ListAgents` shows), or in the same turn asks the conductor to spawn one. An issue whose author session is no longer listed has no owner.
 
+### Data you cannot find
+
+When a spec names data you cannot find, write `unknown: ask <owning session>`, not `needs` or `does not exist`. Before any "missing" goes into an issue, status or brief, search for the quantity by its own words (not the spec's label) in origin/<default branch> of each repo and under /data, and ask the owning EPIC session in one line.
+
 ### Message economy
 
 `/bip-conductor`'s "Message economy" applies here too. Send raw measurements, not conclusions. A drafted worker correction (Step 7) states the change itself, never "re-read the EPIC body."
