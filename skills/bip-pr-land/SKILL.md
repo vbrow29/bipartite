@@ -122,6 +122,8 @@ Keep the guard inside the merge command so the base cannot move between check an
 
 Paste the line it prints into the guard as a literal: each Bash call is a fresh shell, so a variable would be empty there and the test would pass. If the test fails, something was posted after your read: read it, then take the pin again.
 
+Before merging, run `gh pr list --state open --base <this PR's head branch>`. Deleting a base branch can close a PR stacked on it instead of retargeting it (trpa-eval PR 337 was closed this way), so retarget each such PR to the base first (`gh pr edit <n> --base <base>`), or ask its owner to and wait for confirmation. With none, nothing to do.
+
 Always pass `--body`: without it `gh` concatenates every commit body into the squash message, and GitHub closes any issue a closing keyword there names, negated or quoted or not.
 
 ```bash
@@ -212,7 +214,7 @@ fi
 git branch -d <branch>
 ```
 
-`gh pr merge` normally deletes the remote branch, and GitHub then retargets each open PR based on it. If the branch survives, retarget those PRs to the merged PR's base before you delete it by hand, since a manual delete closes them:
+`gh pr merge` normally deletes the remote branch. Step 6 already retargeted any PR based on it. If the branch survives, retarget any such PR to the merged PR's base before you delete it by hand, since a manual delete closes them:
 
 ```bash
 for n in $(gh pr list --state open --base <branch> --json number -q '.[].number'); do gh pr edit "$n" --base <base>; done

@@ -56,6 +56,10 @@ A defect that moves no number this week still fails the second test.
 - Settled by a ruling: quote the `rulings.md` entry to the owner, who records it as "staff applying <ruling, link>", not as a new user decision.
 - The user's: it changes a design, a claim, or what gets built, and no ruling covers it. Write or update the brief, and page.
 
+## Landing
+
+Before `gh pr merge --delete-branch`, run `gh pr list --state open --base <the PR's head branch>`. If another open PR is based on it, ask its owner to retarget that PR to the base branch and wait for confirmation; otherwise merge without `--delete-branch`. Deleting a base branch can close the stacked PR (trpa-eval PR 337 on 2026-12-23). `/bip-pr-land` Step 6 has the same check.
+
 ## Paging the user
 
 Only this session pages the user; others escalate here (`/bip-conductor`'s "Paging the user").
